@@ -105,31 +105,12 @@
         </LinearLayout>
     </RelativeLayout>
 
-    <!-- Избранное: 45% высоты -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/dock"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="45"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
-        android:paddingStart="24dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="24dp" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:background="@color/divider" />
-
-    <!-- Все приложения: 43% высоты -->
+    <!-- Все приложения: 88% высоты -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/grid"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="43"
+        android:layout_weight="88"
         android:clipToPadding="false"
         android:overScrollMode="never"
         android:paddingStart="24dp"
