@@ -41,7 +41,7 @@ object AppStore {
                 val label = try {
                     info.loadLabel(pm)?.toString() ?: pkg
                 } catch (_: Exception) { pkg }
-                result.add(AppItem(pkg, label, iconOf(pm, activityInfo)))
+                result.add(AppItem(pkg, label, iconOf(pm, activityInfo.applicationInfo)))
             }
         } catch (_: Exception) { }
         result.sortWith(compareBy { it.label.lowercase() })
