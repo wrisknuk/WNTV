@@ -1,7 +1,5 @@
 package com.wrisknuk.tv
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,6 +13,8 @@ import android.provider.Settings
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
@@ -22,13 +22,14 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-class HomeActivity : Activity() {
+class HomeActivity : AppCompatActivity() {
 
     private lateinit var gridAdapter: AppAdapter
     private lateinit var clock: TextView
     private lateinit var date: TextView
     private lateinit var wifiLabel: TextView
     private lateinit var vpnIcon: ImageView
+    private lateinit var themeButton: ImageView
     private lateinit var vpnWatcher: VpnWatcher
 
     private val handler = Handler(Looper.getMainLooper())
@@ -54,15 +55,22 @@ class HomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ThemeManager.apply(this)
         setContentView(R.layout.activity_home)
 
         clock = findViewById(R.id.clock)
         date = findViewById(R.id.date)
         wifiLabel = findViewById(R.id.wifiLabel)
         vpnIcon = findViewById(R.id.vpnIcon)
+        themeButton = findViewById(R.id.themeButton)
 
         findViewById<ImageView>(R.id.settingsButton).setOnClickListener {
             startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+
+        themeButton.setOnClickListener {
+            ThemeManager.toggle(this)
+            AppCompatDelegate.setDefaultNightMode(ThemeManager.currentNightMode(this))
         }
 
         gridAdapter = AppAdapter(this, R.layout.item_app)
@@ -89,6 +97,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         tick.run()
+        updateThemeIcon()
     }
 
     override fun onPause() {
@@ -100,6 +109,12 @@ class HomeActivity : Activity() {
         vpnWatcher.stop()
         try { unregisterReceiver(packageReceiver) } catch (_: Exception) { }
         super.onDestroy()
+    }
+
+    private fun updateThemeIcon() {
+        val night = AppCompatDelegate.getDefaultNightMode() ==
+            AppCompatDelegate.MODE_NIGHT_YES
+        themeButton.setImageResource(if (night) R.drawable.ic_theme_moon else R.drawable.ic_theme)
     }
 
     private fun refreshApps() {
@@ -146,7 +161,7 @@ class HomeActivity : Activity() {
         options.add("О приложении")
         options.add("Скрыть с главного экрана")
 
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog)
+        androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(item.label)
             .setItems(options.toTypedArray()) { _, which ->
                 when (which) {
