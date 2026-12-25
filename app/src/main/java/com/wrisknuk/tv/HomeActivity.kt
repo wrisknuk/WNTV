@@ -5,11 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
-import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.KeyEvent
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -22,15 +22,37 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+object ThemeManager {
+
+    private const val PREFS = "theme_prefs"
+    private const val KEY_NIGHT = "night_mode"
+
+    /** Применить сохранённую тему. Вызывать до setContentView. */
+    fun apply(context: Context) {
+        AppCompatDelegate.setDefaultNightMode(currentNightMode(context))
+    }
+
+    fun currentNightMode(context: Context): Int {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return if (sp.getBoolean(KEY_NIGHT, false)) {
+            AppCompatDelegate.MODE_NIGHT_YES
+        } else {
+            AppCompatDelegate.MODE_NIGHT_NO
+        }
+    }
+
+    fun toggle(context: Context) {
+        val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        sp.edit().putBoolean(KEY_NIGHT, !sp.getBoolean(KEY_NIGHT, false)).apply()
+    }
+}
+
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var gridAdapter: AppAdapter
     private lateinit var clock: TextView
     private lateinit var date: TextView
-    private lateinit var wifiLabel: TextView
-    private lateinit var vpnIcon: ImageView
     private lateinit var themeButton: ImageView
-    private lateinit var vpnWatcher: VpnWatcher
 
     private val handler = Handler(Looper.getMainLooper())
     private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -60,8 +82,6 @@ class HomeActivity : AppCompatActivity() {
 
         clock = findViewById(R.id.clock)
         date = findViewById(R.id.date)
-        wifiLabel = findViewById(R.id.wifiLabel)
-        vpnIcon = findViewById(R.id.vpnIcon)
         themeButton = findViewById(R.id.themeButton)
 
         findViewById<ImageView>(R.id.settingsButton).setOnClickListener {
@@ -78,10 +98,6 @@ class HomeActivity : AppCompatActivity() {
         val grid = findViewById<RecyclerView>(R.id.grid)
         grid.layoutManager = GridLayoutManager(this, 7)
         grid.adapter = gridAdapter
-
-        vpnWatcher = VpnWatcher(this) { online -> updateVpn(online) }
-        vpnWatcher.start()
-        updateWifiLabel()
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -106,7 +122,6 @@ class HomeActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        vpnWatcher.stop()
         try { unregisterReceiver(packageReceiver) } catch (_: Exception) { }
         super.onDestroy()
     }
@@ -126,24 +141,6 @@ class HomeActivity : AppCompatActivity() {
                 refreshing.set(false)
             }
         }.start()
-    }
-
-    private fun updateVpn(online: Boolean) {
-        vpnIcon.setImageResource(if (online) R.drawable.ic_vpn_on else R.drawable.ic_vpn_off)
-    }
-
-    private fun updateWifiLabel() {
-        try {
-            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            var ssid = wifi.connectionInfo?.ssid ?: ""
-            if (ssid.startsWith("\"") && ssid.endsWith("\"")) {
-                ssid = ssid.substring(1, ssid.length - 1)
-            }
-            if (ssid.isBlank() || ssid == "<unknown ssid>") ssid = "Wi-Fi"
-            wifiLabel.text = ssid
-        } catch (_: Exception) {
-            wifiLabel.text = "Wi-Fi"
-        }
     }
 
     fun launch(item: AppItem) {
