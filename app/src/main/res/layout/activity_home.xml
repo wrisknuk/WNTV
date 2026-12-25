@@ -96,10 +96,18 @@
             </LinearLayout>
 
             <ImageView
-                android:id="@+id/settingsButton"
+                android:id="@+id/themeButton"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:layout_marginStart="26dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_theme" />
+
+            <ImageView
+                android:id="@+id/settingsButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="18dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
