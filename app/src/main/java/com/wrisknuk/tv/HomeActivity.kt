@@ -12,12 +12,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.KeyEvent
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -26,7 +24,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class HomeActivity : Activity() {
 
-    private lateinit var dockAdapter: AppAdapter
     private lateinit var gridAdapter: AppAdapter
     private lateinit var clock: TextView
     private lateinit var date: TextView
@@ -68,12 +65,7 @@ class HomeActivity : Activity() {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
 
-        dockAdapter = AppAdapter(this, R.layout.item_tile)
         gridAdapter = AppAdapter(this, R.layout.item_app)
-
-        val dock = findViewById<RecyclerView>(R.id.dock)
-        dock.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        dock.adapter = dockAdapter
 
         val grid = findViewById<RecyclerView>(R.id.grid)
         grid.layoutManager = GridLayoutManager(this, 7)
@@ -113,14 +105,8 @@ class HomeActivity : Activity() {
     private fun refreshApps() {
         if (!refreshing.compareAndSet(false, true)) return
         Thread {
-            val all = AppStore.loadApps(this)
-            val favPkgs = Prefs.getFavorites(this)
-            val byPkg = all.associateBy { it.packageName }
-            val dockSet = favPkgs.toHashSet()
-            val dockItems = favPkgs.mapNotNull { byPkg[it] }
-            val gridItems = all.filter { !dockSet.contains(it.packageName) }
+            val gridItems = AppStore.loadApps(this)
             handler.post {
-                dockAdapter.submit(dockItems)
                 gridAdapter.submit(gridItems)
                 refreshing.set(false)
             }
@@ -156,9 +142,7 @@ class HomeActivity : Activity() {
     }
 
     fun showMenu(item: AppItem) {
-        val inDock = Prefs.isFavorite(this, item.packageName)
         val options = ArrayList<String>()
-        options.add(if (inDock) "Убрать из избранного" else "Добавить в избранное")
         options.add("О приложении")
         options.add("Скрыть с главного экрана")
 
@@ -166,13 +150,7 @@ class HomeActivity : Activity() {
             .setTitle(item.label)
             .setItems(options.toTypedArray()) { _, which ->
                 when (which) {
-                    0 -> {
-                        val favs = Prefs.getFavorites(this).toMutableList()
-                        if (inDock) favs.remove(item.packageName) else favs.add(item.packageName)
-                        Prefs.setFavorites(this, favs)
-                        refreshApps()
-                    }
-                    1 -> try {
+                    0 -> try {
                         startActivity(
                             Intent(
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -182,29 +160,14 @@ class HomeActivity : Activity() {
                     } catch (_: Exception) {
                         Toast.makeText(this, "Открыть не удалось", Toast.LENGTH_SHORT).show()
                     }
-                    2 -> {
+                    1 -> {
                         Prefs.addHidden(this, item.packageName)
-                        val favs = Prefs.getFavorites(this).toMutableList()
-                        favs.remove(item.packageName)
-                        Prefs.setFavorites(this, favs)
                         AppStore.invalidate()
                         refreshApps()
                     }
                 }
             }
             .show()
-    }
-
-    /** Кнопка Home на пульте: фокус на первую плитку избранного. */
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_HOME) {
-            val dock = findViewById<RecyclerView>(R.id.dock)
-            dock.post {
-                if (dockAdapter.itemCount > 0 && dock.childCount > 0) dock.getChildAt(0).requestFocus()
-            }
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
     }
 
     /** Back на главном экране ничего не закрывает — лаунчер всегда жив. */
